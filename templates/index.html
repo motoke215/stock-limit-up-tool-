@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>早盘竞价打板工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .status {
+            font-size: 14px;
+            color: #666;
+            margin-top: 10px;
+        }
+        
+        .status-time {
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .status-auction {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+        
+        .status-auction.active {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .status-auction.inactive {
+            background: #ff9800;
+            color: white;
+        }
+        
+        .control-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            cursor: pointer;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s;
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .btn-refresh {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        }
+        
+        .results {
+            display: none;
+        }
+        
+        .stock-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .stock-name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .stock-code {
+            font-size: 14px;
+            color: #999;
+            background: #f5f5f5;
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+        
+        .stock-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+        
+        .badge-consecutive {
+            background: #ff5722;
+            color: white;
+        }
+        
+        .badge-score {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .stock-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .info-item {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+        }
+        
+        .info-label {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 5px;
+        }
+        
+        .info-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .info-value.positive {
+            color: #4CAF50;
+        }
+        
+        .info-value.negative {
+            color: #f44336;
+        }
+        
+        .concepts {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #f0f0f0;
+        }
+        
+        .concept-tag {
+            display: inline-block;
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+            font-size: 16px;
+        }
+        
+        .loading-spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            color: #f44336;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .empty {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            color: #999;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .footer {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 12px;
+            margin-top: 20px;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📈 早盘竞价打板工具</h1>
+            <div class="status">
+                <div>当前时间: <span class="status-time" id="currentTime">--:--:--</span></div>
+                <div class="status-auction inactive" id="auctionStatus">不在竞价时间段</div>
+            </div>
+        </div>
+        
+        <div class="control-panel">
+            <button class="btn" id="analyzeBtn" onclick="analyze()">
+                🔍 开始分析
+            </button>
+            <button class="btn btn-refresh" id="refreshBtn" onclick="refreshStatus()">
+                🔄 刷新状态
+            </button>
+        </div>
+        
+        <div id="loading" class="loading" style="display: none;">
+            <div class="loading-spinner"></div>
+            <div>正在分析中，请稍候...</div>
+        </div>
+        
+        <div id="error" class="error" style="display: none;"></div>
+        
+        <div id="results" class="results"></div>
+        
+        <div class="footer">
+            <p>⚠️ 风险提示：股市有风险，投资需谨慎</p>
+            <p>以上推荐仅供参考，不构成投资建议</p>
+        </div>
+    </div>
+    
+    <script>
+        // 更新当前时间
+        function updateTime() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('zh-CN', {hour12: false});
+            document.getElementById('currentTime').textContent = timeStr;
+        }
+        
+        // 更新状态
+        function refreshStatus() {
+            fetch('/api/status')
+                .then(response => response.json())
+                .then(data => {
+                    updateTime();
+                    const statusEl = document.getElementById('auctionStatus');
+                    if (data.is_auction_time) {
+                        statusEl.textContent = '✓ 竞价时间段';
+                        statusEl.className = 'status-auction active';
+                    } else {
+                        statusEl.textContent = '不在竞价时间段 (9:20-9:24:50)';
+                        statusEl.className = 'status-auction inactive';
+                    }
+                })
+                .catch(error => {
+                    console.error('获取状态失败:', error);
+                });
+        }
+        
+        // 执行分析
+        function analyze() {
+            const loadingEl = document.getElementById('loading');
+            const errorEl = document.getElementById('error');
+            const resultsEl = document.getElementById('results');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            
+            // 显示加载状态
+            loadingEl.style.display = 'block';
+            errorEl.style.display = 'none';
+            resultsEl.style.display = 'none';
+            resultsEl.innerHTML = '';
+            analyzeBtn.disabled = true;
+            
+            fetch('/api/analyze')
+                .then(response => response.json())
+                .then(data => {
+                    loadingEl.style.display = 'none';
+                    analyzeBtn.disabled = false;
+                    
+                    if (!data.success) {
+                        errorEl.textContent = data.message || '分析失败';
+                        errorEl.style.display = 'block';
+                        return;
+                    }
+                    
+                    if (data.count === 0) {
+                        resultsEl.innerHTML = '<div class="empty">未找到符合条件的强势股</div>';
+                        resultsEl.style.display = 'block';
+                        return;
+                    }
+                    
+                    // 显示结果
+                    let html = '';
+                    data.stocks.forEach((stock, index) => {
+                        html += `
+                            <div class="stock-card">
+                                <div class="stock-header">
+                                    <div>
+                                        <div class="stock-name">${stock.name}</div>
+                                        <div class="stock-code">${stock.code}</div>
+                                    </div>
+                                    <div>
+                                        <span class="stock-badge badge-consecutive">${stock.consecutive_days}连板</span>
+                                        <span class="stock-badge badge-score">${stock.comprehensive_score}分</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="stock-info">
+                                    <div class="info-item">
+                                        <div class="info-label">竞价涨幅</div>
+                                        <div class="info-value ${stock.auction_change_pct >= 0 ? 'positive' : 'negative'}">
+                                            ${stock.auction_change_pct > 0 ? '+' : ''}${stock.auction_change_pct}%
+                                        </div>
+                                    </div>
+                                    <div class="info-item">
+                                        <div class="info-label">竞价状态</div>
+                                        <div class="info-value">${stock.auction_status}</div>
+                                    </div>
+                                    <div class="info-item">
+                                        <div class="info-label">当前价格</div>
+                                        <div class="info-value">¥${stock.latest_price}</div>
+                                    </div>
+                                    <div class="info-item">
+                                        <div class="info-label">前收盘价</div>
+                                        <div class="info-value">¥${stock.pre_close}</div>
+                                    </div>
+                                </div>
+                                
+                                ${stock.concepts && stock.concepts.length > 0 ? `
+                                    <div class="concepts">
+                                        ${stock.concepts.map(c => `<span class="concept-tag">${c}</span>`).join('')}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `;
+                    });
+                    
+                    resultsEl.innerHTML = html;
+                    resultsEl.style.display = 'block';
+                    
+                    // 滚动到结果区域
+                    resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                })
+                .catch(error => {
+                    loadingEl.style.display = 'none';
+                    analyzeBtn.disabled = false;
+                    errorEl.textContent = '网络错误，请检查连接后重试';
+                    errorEl.style.display = 'block';
+                    console.error('分析失败:', error);
+                });
+        }
+        
+        // 自动刷新分析结果（在竞价时间段）
+        let autoRefreshInterval = null;
+        
+        function startAutoRefresh() {
+            // 如果已有定时器，先清除
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+            
+            // 在竞价时间段，每30秒自动刷新分析结果
+            autoRefreshInterval = setInterval(() => {
+                const now = new Date();
+                const hours = now.getHours();
+                const minutes = now.getMinutes();
+                const seconds = now.getSeconds();
+                
+                // 检查是否在9:20-9:24:50之间
+                if (hours === 9 && minutes >= 20 && (minutes < 24 || (minutes === 24 && seconds <= 50))) {
+                    // 自动执行分析
+                    analyze();
+                }
+            }, 30000); // 每30秒检查一次
+        }
+        
+        // 页面加载时初始化
+        window.onload = function() {
+            updateTime();
+            refreshStatus();
+            // 每秒更新时间
+            setInterval(updateTime, 1000);
+            // 每10秒刷新状态
+            setInterval(refreshStatus, 10000);
+            // 启动自动刷新
+            startAutoRefresh();
+        };
+    </script>
+</body>
+</html>
